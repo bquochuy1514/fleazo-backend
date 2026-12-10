@@ -753,6 +753,8 @@ export class ProductsService {
             avgRating: true,
             responseRate: true,
             university: { select: { id: true, name: true } },
+            // Review count shown next to avgRating ("4.8 · 12 đánh giá")
+            _count: { select: { reviewsReceived: true } },
           },
         },
       },
