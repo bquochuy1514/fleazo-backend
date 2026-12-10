@@ -94,7 +94,7 @@ export class MembershipService {
   // Creates a PayOS payment link for a paid plan and a PENDING transaction
   // row to reconcile the webhook against. Free is never purchasable — it's
   // what a seller already has by default.
-  async purchase(userId: number, planKey: string) {
+  async purchase(userId: number, planKey: string, appReturnUrl?: string) {
     // 1. Resolve the plan being bought
     const plan = await this.prisma.membershipPlan.findUnique({
       where: { key: planKey },
@@ -135,13 +135,22 @@ export class MembershipService {
         orderCode,
         amount: Number(plan.price),
         description: `Fleazo - Goi ${plan.name}`,
-        returnUrl: `${process.env.FRONTEND_URL}/goi-thanh-vien?membership=success`,
-        cancelUrl: `${process.env.FRONTEND_URL}/goi-thanh-vien?membership=cancelled`,
+        // The mobile app passes its own deep link for both outcomes — PayOS
+        // appends ?code=&status=&cancel=&orderCode= so the app can tell them
+        // apart. The web keeps its two fixed /goi-thanh-vien URLs.
+        returnUrl:
+          appReturnUrl ??
+          `${process.env.FRONTEND_URL}/goi-thanh-vien?membership=success`,
+        cancelUrl:
+          appReturnUrl ??
+          `${process.env.FRONTEND_URL}/goi-thanh-vien?membership=cancelled`,
       });
 
       return {
         checkoutUrl: paymentLink.checkoutUrl,
         transactionId: transaction.id,
+        // Shown on the mobile receipt ("Mã đơn"); same value PayOS displays
+        orderCode,
       };
     } catch (error) {
       await this.prisma.membershipTransaction.delete({

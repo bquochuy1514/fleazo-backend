@@ -27,7 +27,7 @@ export class MembershipController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: PurchaseMembershipDto,
   ) {
-    return this.membershipService.purchase(user.id, dto.planKey);
+    return this.membershipService.purchase(user.id, dto.planKey, dto.returnUrl);
   }
 
   // Public — called by PayOS's own servers, not the frontend. No JwtAuthGuard;
